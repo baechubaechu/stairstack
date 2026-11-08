@@ -161,6 +161,23 @@ describe("engine", () => {
     expect(engine.stats().timeScore).toBeGreaterThan(0);
   });
 
+  it("holds the whole run still while a guide card is up, and refuses drops", () => {
+    engine.start();
+    run(0.5);
+    engine.holdRun(true);
+    const before = engine.stats();
+    const y = engine.placement().y;
+    expect(engine.drop()).toBe(false);
+    run(2);
+    expect(engine.stats().elapsed).toBe(before.elapsed);
+    expect(engine.placement().y).toBe(y); // the member in play hangs where it was
+    expect(engine.stats().held).toBe(true);
+    expect(engine.stats().paused).toBe(false); // not the pause menu
+    engine.holdRun(false);
+    run(0.5);
+    expect(engine.stats().elapsed).toBeGreaterThan(before.elapsed);
+  });
+
   it("holds the whole run still while paused", () => {
     engine.start();
     run(0.5);

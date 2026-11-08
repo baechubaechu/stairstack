@@ -5,7 +5,8 @@
 //   RAPIER, world, input       the physics library, its world, and the held keys
 //   members, preview           the placed rigid bodies, and where the member in play is aimed
 //   character, state, views    the climber, the run's state, and the derived projections
-import { BLOCKED_SECONDS, CHAR_STEP, COMPASS, FACES, LAVA_START, MEMBER_BY_ID, PHYS_STEP, QUEUE_AHEAD, SEQUENCE } from "./constants";
+import { BLOCKED_SECONDS, CHAR_STEP, COMPASS, FACES, LAVA_START, MEMBER_BY_ID, PHYS_STEP } from "./constants";
+import { queueIds, resetOrder } from "./order";
 import { aimOverHead, charStep, createCharacter, headStrike, respawn } from "./climber";
 import { forecastTip, settle } from "./tipping";
 import { applyLoads, effect, removeMember } from "./loads";
@@ -43,10 +44,11 @@ function createState() {
     turn: null,
     blockedDir: 0,
     paused: false,
+    held: false, // a guide card is up: the run stands still like a pause, with no pause menu
     edgeHold: 0,
     blockedFace: null,
     blockedPulse: 0,
-    dropped: 0, // members dropped this run — picks the next one from the drop order
+    dropped: 0, // members dropped this run — the hook's member is order[dropped] (see order.js)
     manualDrops: 0,
     autoDropHeld: false,
     floors: 0, // floor slabs stood on this run
@@ -70,6 +72,7 @@ export function createEngine(RAPIER, input) {
     views: createViews(),
   };
   const { state, character } = g;
+  resetOrder(state);
 
   function seedStarter() {
     // on the grid like everything dropped later; the plank leans from the floor onto the block
@@ -127,7 +130,7 @@ export function createEngine(RAPIER, input) {
   }
 
   function drop() {
-    if (state.mode !== "play" || state.paused) return false;
+    if (state.mode !== "play" || state.paused || state.held) return false;
     const released = release(g);
     if (released) state.manualDrops += 1;
     return released;
@@ -164,7 +167,7 @@ export function createEngine(RAPIER, input) {
 
   function step(rawDt) {
     const dt = Math.min(rawDt, 0.05);
-    if (state.mode !== "play" || state.paused) return;
+    if (state.mode !== "play" || state.paused || state.held) return;
     if (state.blockedPulse > 0) state.blockedPulse = Math.max(0, state.blockedPulse - dt / BLOCKED_SECONDS);
 
     // The run's own clock: time survived, the score it earns, and the lava climbing.
@@ -242,7 +245,7 @@ export function createEngine(RAPIER, input) {
   }
 
   function stats() {
-    const i = state.dropped % SEQUENCE.length;
+    const [nowId, ...nextIds] = queueIds(state);
     return {
       caught: state.caught,
       x: character.x,
@@ -265,12 +268,13 @@ export function createEngine(RAPIER, input) {
       mode: state.mode,
       over: state.mode === "over",
       paused: state.paused,
+      held: state.held,
       face: state.face,
       faceLabel: FACES[state.face].label,
       faceSide: COMPASS[FACES[state.face].compass],
-      nowId: SEQUENCE[i],
+      nowId,
       // the members after it, nearest first, for the queue between the two views
-      nextIds: Array.from({ length: QUEUE_AHEAD }, (_, k) => SEQUENCE[(i + 1 + k) % SEQUENCE.length]),
+      nextIds,
     };
   }
 
@@ -339,6 +343,12 @@ export function createEngine(RAPIER, input) {
     },
     holdAutoDrop(on) {
       state.autoDropHeld = Boolean(on);
+    },
+    // Hold the whole run (true) or let it go (false) while a guide card covers the screen: the
+    // same freeze as a pause — the world, the member in play, the clock — but it is the card, not
+    // the pause menu, that the player is reading, and closing the card is what lets it go.
+    holdRun(on) {
+      state.held = Boolean(on);
     },
     placement: () => placement(g),
     viewFor: (faceId) => viewFor(g, faceId),

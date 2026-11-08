@@ -112,11 +112,28 @@ export function comOf(type) {
   return { x: c.x / v, y: c.y / v, z: c.z / v };
 }
 
-// The drop order: NOW / NEXT read from this, indexed by how many members have been dropped.
-export const SEQUENCE = [
-  "plywood", "glass", "bricks", "pipes", "hbeam", "cement", "stairs",
-  "plywood", "deck", "lform", "bricks", "glass", "cement", "pipes", "stairs", "plywood",
+// The drop order (see order.js). A run opens on plain, forgiving members and earns the tricky ones
+// by climbing: each tier opens once the climber has stood that high (the run's best height), and
+// from then on its members are drawn too. The beta's runs reach a median best height of about
+// 2 m and a quarter of them pass 5 m, so the first player meets glass and pipes in their first
+// minute or so of climbing, not on their second drop.
+// `weight` is how often a member is drawn against the others open at the time.
+export const ORDER_TIERS = [
+  // a slab to step onto, blocks to jump onto, bags that never tip, a stair that climbs itself
+  { at: 0, members: { plywood: 3, cement: 2, bricks: 2, stairs: 1.5 } },
+  // a wide heavy plate, and the pipe bundle that bursts open under one
+  { at: 1.5, members: { deck: 1.5, pipes: 1.5 } },
+  // glass that breaks under the heavy ones, and the long beam that breaks it
+  { at: 3, members: { glass: 1.5, hbeam: 1.2 } },
+  // the L whose weight leans to one side
+  { at: 5, members: { lform: 1.2 } },
 ];
+// Every run opens with these, in this order, before the draw starts: the guide's first drop is
+// a flat slab the worker can step onto.
+export const ORDER_OPENING = ["plywood"];
+// The draw is seeded, so a run's order depends only on how it is played (the engine stays
+// deterministic, and every player gets the same draw for the same climb).
+export const ORDER_SEED = 0x5a1757;
 // How many members after the one in play the queue between the two views shows.
 export const QUEUE_AHEAD = 3;
 

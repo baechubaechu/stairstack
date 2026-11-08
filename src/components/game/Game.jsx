@@ -10,6 +10,7 @@ import PauseOverlay from "@/components/game/PauseOverlay";
 import ReportDialog from "@/components/game/ReportDialog";
 import MobileGate, { isTouchOnly } from "@/components/game/MobileGate";
 import GuideBubble from "@/components/game/GuideBubble";
+import GuideCard from "@/components/game/GuideCard";
 import AimWarning from "@/components/game/AimWarning";
 import FloorBanner from "@/components/game/FloorBanner";
 import BossSubtitle from "@/components/game/BossSubtitle";
@@ -45,9 +46,9 @@ function cropToWindow(canvas) {
   out.getContext("2d").drawImage(canvas, x, y, w, h, 0, 0, w, h);
   return out.toDataURL("image/jpeg", 0.85);
 }
-const INITIAL = { x: SPAWN.x, top: 0, members: 0, yaw: 0, score: 0, timeScore: 0, heightScore: 0, best: 0, time: 0, lava: LAVA_START, dropped: 0, turns: 0, floors: 0, caught: 0, cause: null, over: false, paused: false, mode: "menu", face: "front", faceLabel: "FRONT", faceSide: "SOUTH", nowId: "plywood", nextIds: ["glass", "bricks", "pipes"] };
+const INITIAL = { x: SPAWN.x, top: 0, members: 0, yaw: 0, score: 0, timeScore: 0, heightScore: 0, best: 0, time: 0, lava: LAVA_START, dropped: 0, turns: 0, floors: 0, caught: 0, cause: null, over: false, paused: false, held: false, mode: "menu", face: "front", faceLabel: "FRONT", faceSide: "SOUTH", nowId: "plywood", nextIds: ["cement", "bricks", "plywood"] };
 const snap = (s) =>
-  `${s.score}|${s.time.toFixed(1)}|${s.elapsed.toFixed(1)}|${s.lava.toFixed(2)}|${s.members}|${s.top.toFixed(1)}|${s.x.toFixed(2)}|${s.yaw.toFixed(3)}|${s.cause}|${s.mode}|${s.paused}|${s.face}|${s.nowId}|${s.nextIds.join(",")}|${s.caught}`;
+  `${s.score}|${s.time.toFixed(1)}|${s.elapsed.toFixed(1)}|${s.lava.toFixed(2)}|${s.members}|${s.top.toFixed(1)}|${s.x.toFixed(2)}|${s.yaw.toFixed(3)}|${s.cause}|${s.mode}|${s.paused}|${s.held}|${s.face}|${s.nowId}|${s.nextIds.join(",")}|${s.caught}`;
 
 // Which action a key event means. Judged by the physical key code first, because a
 // non-Latin input method (e.g. the Korean IME) reports e.key as a composed character
@@ -433,7 +434,7 @@ export default function Game() {
               <FaceIndicator engineRef={engineRef} />
             </div>
           </DroneMonitor>
-          <MaterialQueue dropped={stats.dropped} />
+          <MaterialQueue dropped={stats.dropped} ids={[stats.nowId, ...stats.nextIds]} />
           </div>
 
           <CabWindow glow={guide.target === "plan"}>
@@ -452,10 +453,14 @@ export default function Game() {
         </main>
 
         <CabConsole stats={stats} />
-        <Talk engineRef={engineRef} mode={stats.mode} over={stats.over} quiet={guide.target != null} />
+        <Talk engineRef={engineRef} mode={stats.mode} over={stats.over} quiet={guide.target != null || guide.card != null} />
   
         {stats.mode === "menu" ? <StartOverlay engineState={engineState} onStart={startGame} onComic={() => setComic(true)} /> : null}
         {comic && stats.mode === "menu" && !touchGate ? <ComicIntro onDone={closeComic} /> : null}
+        {/* a guide card holds the run until it is closed (the pause menu, if opened, goes over it) */}
+        {guide.card && !stats.paused ? (
+          <GuideCard card={guide.card} total={guide.total} onClose={guide.closeCard} onSkip={guide.skip} />
+        ) : null}
         {stats.mode === "play" && stats.paused && !stats.over ? (
           <PauseOverlay
             stats={stats}

@@ -5,10 +5,8 @@ import {
   DROP_Y,
   FACES,
   GROUND_HALF,
-  MEMBER_BY_ID,
   MEMBER_GRAVITY,
   PHYS_STEP,
-  SEQUENCE,
   VIEW_FOLLOW,
   WEIGHT_FALL,
   materialOf,
@@ -16,6 +14,7 @@ import {
 } from "./constants";
 import { faceU, memberVertices } from "./elevation";
 import { holdSquare } from "./tipping";
+import { orderType } from "./order";
 
 export function quatFromEuler(x, y, z) {
   const c1 = Math.cos(x / 2);
@@ -125,10 +124,10 @@ export function topUnder(g, x, z, type, bottomY) {
   return top;
 }
 
-// The type of the next member to drop: the drop order, counted by how many have been dropped
-// this run (floors, the starter stack and buried basalt don't shift it).
+// The type of the next member to drop: the drop order (order.js), counted by how many have been
+// dropped this run (floors, the starter stack and buried basalt don't shift it).
 export function nextType(g, ahead = 0) {
-  return MEMBER_BY_ID[SEQUENCE[(g.state.dropped + ahead) % SEQUENCE.length]];
+  return orderType(g.state, ahead);
 }
 
 // How far the elevation window has climbed to follow the climber (see VIEW_FOLLOW).

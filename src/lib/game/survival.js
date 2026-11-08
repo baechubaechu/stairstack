@@ -15,12 +15,14 @@ import {
   VIEW_BOTTOM,
 } from "./constants";
 import { memberParts, memberVertices } from "./elevation";
+import { resetOrder } from "./order";
 import { viewRise } from "./world";
 
 // Every run starts the same way: the clock at zero, and the lava at the foot of the tower.
 export function resetRun(state) {
   state.elapsed = 0;
   state.dropped = 0;
+  resetOrder(state);
   state.manualDrops = 0;
   state.autoDropHeld = false;
   state.turns = 0;
@@ -34,6 +36,7 @@ export function resetRun(state) {
   state.lava = LAVA_START;
   state.clock = 0;
   state.lavaHeld = false;
+  state.held = false;
   state.cause = null;
 }
 

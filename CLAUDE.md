@@ -19,6 +19,9 @@ Tailwind 3. No backend. Game design notes and history: `CONTEXT.md`. Planned wor
 - `climber.js` — the climber (not a Rapier body): movement, silhouette sweep, head strikes, edge walking.
 - `turn.js` — turning the elevation to the next face (and folding back when blocked).
 - `drop.js` — the member in play: queue, slow descent, release. `survival.js` — score / lava / speed-up.
+- `order.js` — the drop order: a seeded weighted draw from the members opened so far (`ORDER_TIERS` in
+  `constants.js` open by best height; each newly opened member debuts once). A member's type is fixed when
+  it joins the queue, so what the queue shows is what comes.
 - `tipping.js` — how members settle: square to the grid, never sliding or twisting; on landing a member
   whose centre of mass hangs off its support tips over that edge about one grid axis only.
 - `floors.js` — floor slabs (storeys): a slab over the whole plan but a gap strip along one edge,
@@ -47,8 +50,10 @@ instrument panel — score, height vs lava, brake dial — between them). The st
 `guide.js` (`useGuide`) + `GuideBubble.jsx`: the first-run guide — steps drop → climb → lava warning over the
 view each is about (the screen's `glow`), the lava held (`engine.holdLava`) until the first two are done, then
 one-time tips (edge turn, tip arrow, floor slab, each special material). While the steps run the worker's head is
-shielded (`engine.shieldHead`): a drop onto them is caught and explained instead of ending the run. Remembered in
-localStorage; the pause menu restarts it.
+shielded (`engine.shieldHead`): a drop onto them is caught and explained instead of ending the run. The first time
+each step / tip (and the first catch) comes up it is a full-screen `GuideCard.jsx` and the run is frozen
+(`engine.holdRun`, separate from the pause menu) until it is closed; after that a step keeps its small bubble.
+Remembered in localStorage; the pause menu restarts it.
 `src/components/game/art/` — decoration only, never read by the engine: `materials.js` (per-type member
 textures, top-lit shading, contact shadows), `scene.js` (dusk sky, foundation section, lava surface/glow/
 embers, plan-view lava, the erupting volcano and a far crane), `climber.js` (the hard-hat figure, its poses,

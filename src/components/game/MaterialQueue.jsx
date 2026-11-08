@@ -1,5 +1,5 @@
 import NextBlockPreview from "@/components/game/NextBlockPreview";
-import { MEMBER_BY_ID, SEQUENCE } from "@/lib/game/constants";
+import { MEMBER_BY_ID } from "@/lib/game/constants";
 import { useLang } from "@/lib/i18n";
 
 // How many members the row shows: the one on the hook and the ones after it.
@@ -11,12 +11,10 @@ const SLOTS = 4;
 // the cable with an ochre tag (ochre marks what the operator is working); the ones waiting their
 // turn stand to its left. Each drop moves the whole line one place to the right — every member is
 // keyed by its place in the drop order, so it slides rather than redraws.
-export default function MaterialQueue({ dropped }) {
+// `ids` is the engine's queue, the hook's member first (see order.js).
+export default function MaterialQueue({ dropped, ids }) {
   const { t } = useLang();
-  const tiles = Array.from({ length: SLOTS }, (_, k) => {
-    const n = dropped + k; // its place in the drop order
-    return { n, id: SEQUENCE[n % SEQUENCE.length], slot: k }; // slot 0 is on the hook
-  });
+  const tiles = ids.slice(0, SLOTS).map((id, k) => ({ n: dropped + k, id, slot: k })); // slot 0 is on the hook
   return (
     <div className="relative h-[108px] shrink-0 overflow-hidden rounded-[4px] border border-black/60 bg-gradient-to-b from-cab-steel to-[#22292e] shadow-[0_3px_10px_rgba(20,24,28,0.35),inset_0_1px_0_rgba(255,255,255,0.08)]">
       <span className="dymo absolute left-2.5 top-2 z-[1]">{t("queue.next")}</span>
