@@ -96,6 +96,16 @@ export function useGuide(engineRef, stats) {
     return true;
   }, []);
 
+  // Dev builds can put any card up from the console to look at it: __guideCard("matGlass", "glass").
+  useEffect(() => {
+    if (!import.meta.env.DEV) return undefined;
+    window.__guideCard = (id, member = null) => {
+      const kind = STEPS.some((s) => s.id === id) ? "step" : id === "caught" ? "caught" : "tip";
+      setCard({ id, kind, member, opened: performance.now() });
+    };
+    return () => delete window.__guideCard;
+  }, []);
+
   const closeCard = useCallback(() => {
     setCard((c) => {
       if (!c) return c;
