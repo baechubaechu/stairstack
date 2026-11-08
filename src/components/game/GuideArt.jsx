@@ -440,14 +440,18 @@ const SCENES = {
   matHeavy: HeavyScene,
 };
 
-export default function GuideArt({ id }) {
+// The text drawn inside a scene is sized for the card; at the bubble's thumbnail size (`small`)
+// it would be specks, so it is left out and the bubble's own text says it.
+const NO_TEXT = () => "";
+
+export default function GuideArt({ id, small = false }) {
   const { t } = useLang();
   const Scene = SCENES[id];
   if (!Scene) return null;
   return (
     <svg viewBox="0 0 480 300" className="block h-auto w-full" role="img" aria-label={t(`card.title.${id}`)} style={{ fontFamily: "inherit" }}>
       <Defs />
-      <Scene t={t} />
+      <Scene t={small ? NO_TEXT : t} />
     </svg>
   );
 }

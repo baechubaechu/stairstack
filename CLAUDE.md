@@ -50,10 +50,11 @@ instrument panel — score, height vs lava, brake dial — between them). The st
 `guide.js` (`useGuide`) + `GuideBubble.jsx`: the first-run guide — steps drop → climb → lava warning over the
 view each is about (the screen's `glow`), the lava held (`engine.holdLava`) until the first two are done, then
 one-time tips (edge turn, tip arrow, floor slab, each special material). While the steps run the worker's head is
-shielded (`engine.shieldHead`): a drop onto them is caught and explained instead of ending the run. The first time
-each step / tip (and the first catch) comes up it is a full-screen `GuideCard.jsx` and the run is frozen
-(`engine.holdRun`, separate from the pause menu) until it is closed; after that a step keeps its small bubble.
-Each card plays a looping worked example (`GuideArt.jsx`, SVG). Dev builds open any card from the console:
+shielded (`engine.shieldHead`): a drop onto them is caught and explained instead of ending the run. The three
+control steps (drop, climb, turn) open with a full-screen `GuideCard.jsx` the first time, and the run is frozen
+(`engine.holdRun`, separate from the pause menu) until it is closed; after that the step keeps its small bubble.
+The lava warning and the tips stay bubbles (a card for each was too many). Each plays a looping worked example
+(`GuideArt.jsx`, SVG) — large on the card, a thumbnail in the bubble. Dev builds open any card from the console:
 `__guideCard("matGlass", "glass")`.
 Remembered in localStorage; the pause menu restarts it.
 `src/components/game/art/` — decoration only, never read by the engine: `materials.js` (per-type member

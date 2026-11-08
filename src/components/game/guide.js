@@ -8,10 +8,12 @@
 // whoever skipped the steps), the tip arrow, a pencilled floor slab, each special material.
 // Everything is remembered per browser; the pause menu can start the guide over.
 //
-// The first time each step or tip comes up it is a card over the whole screen, and the run stands
-// still (engine.holdRun) until the player closes it — the beta showed small bubbles over the views
-// go unread. After that a step keeps its small bubble over its view while it is open, as a
-// reminder; a tip has said its piece. The first drop the shield catches gets a card too.
+// The three steps that teach the controls — drop, climb, turn — each open with a card over the
+// whole screen the first time, and the run stands still (engine.holdRun) until the player closes
+// it: the beta showed small bubbles over the views go unread. After that the step keeps its small
+// bubble over its view as a reminder. Everything else (the lava warning, the tips) stays a bubble
+// that doesn't stop play — a card for every tip was too many — with its example playing small
+// beside the text.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EDGE_LINE, HEAVY, MEMBER_BY_ID, materialOf } from "@/lib/game/constants";
 import { track } from "@/lib/telemetry";
@@ -26,8 +28,9 @@ export const STEPS = [
   { id: "turn", target: "elevation" },
   { id: "lava", target: "elevation" },
 ];
-// The steps during which the run is held.
+// The steps during which the run is held — and the only ones that open with a card.
 const HELD = new Set(["drop", "climb", "turn"]);
+const CARDS = HELD;
 // How high the climber's feet must stand to count as having climbed onto a member, in metres.
 const CLIMBED = 0.2;
 const TIP_TARGET = { edge: "elevation", tip: "plan", slab: "elevation", matGlass: "plan", matPipes: "plan", matCement: "plan", matHeavy: "plan" };
@@ -43,9 +46,7 @@ function materialTip(typeId) {
   return null;
 }
 // How long the lava warning and each tip stay up, in seconds of play.
-const SHOW_FOR = 6;
-// How long after one card closes before a tip may put up the next, in seconds of play.
-const CARD_GAP = 4;
+const SHOW_FOR = 8;
 // How near the end of the view the climber must come for the edge tip, in metres.
 const EDGE_NEAR = 1.4;
 // How close under a pencilled floor slab the climber must be for its tip, in metres.
@@ -72,7 +73,8 @@ const writeSet = (key, set) => write(key, [...set].join(","));
 export function useGuide(engineRef, stats) {
   const [step, setStep] = useState(() => (read(DONE_KEY) ? null : "drop"));
   const [tip, setTip] = useState(null);
-  // the card over the screen, if one is up: { id, kind: "step" | "tip" | "caught", member, opened }
+  // the card over the screen, if one is up: { id, kind, member, opened } — in play only a step's
+  // ("step"); the dev hook below can put up any of them ("tip", "caught") to look at
   const [card, setCard] = useState(null);
   const tipsShown = useRef(readSet(TIPS_KEY));
   const cardsShown = useRef(readSet(CARDS_KEY));
@@ -88,12 +90,11 @@ export function useGuide(engineRef, stats) {
     track("guide", { step: "steps", event: how });
   }, []);
 
-  // Put a card up for `id` unless it has been seen before. It counts as seen once it is closed,
-  // so a card left open when the tab goes comes back next time.
-  const openCard = useCallback((id, kind, member = null) => {
-    if (cardsShown.current.has(id)) return false;
-    setCard({ id, kind, member, opened: performance.now() });
-    return true;
+  // Put a step's card up unless it has been seen before. It counts as seen once it is closed, so a
+  // card left open when the tab goes comes back next time.
+  const openCard = useCallback((id) => {
+    if (!CARDS.has(id) || cardsShown.current.has(id)) return;
+    setCard({ id, kind: "step", member: null, opened: performance.now() });
   }, []);
 
   // Dev builds can put any card up from the console to look at it: __guideCard("matGlass", "glass").
@@ -134,7 +135,7 @@ export function useGuide(engineRef, stats) {
   // Each step's card, the first time the step comes up.
   useEffect(() => {
     if (stats.mode !== "play" || stats.over || !step || card) return;
-    openCard(step, "step");
+    openCard(step);
   }, [step, card, stats.mode, stats.over, openCard]);
 
   // Move through the steps as the player does what they ask. (While the run is held the height
@@ -162,25 +163,12 @@ export function useGuide(engineRef, stats) {
     }
   }, [live, step, stats.manualDrops, stats.turns, stats.elapsed, stats.time, engineRef, finishSteps]);
 
-  // Count the drops the shield caught, so we can see how often new players aim onto the worker —
-  // and the first one stops the run with a card saying why that was close.
+  // Count the drops the shield caught, so we can see how often new players aim onto the worker.
   const caughtBefore = useRef(0);
   useEffect(() => {
-    if (stats.caught > caughtBefore.current) {
-      track("guide", { step, event: "caught", n: stats.caught });
-      if (!card) openCard("caught", "caught");
-    }
+    if (stats.caught > caughtBefore.current) track("guide", { step, event: "caught", n: stats.caught });
     caughtBefore.current = stats.caught;
-  }, [stats.caught, step, card, openCard]);
-
-  // When the last card closed, in run time: the next tip waits CARD_GAP after it, so two cards
-  // never come one straight after the other.
-  const timeNow = useRef(0);
-  timeNow.current = stats.time;
-  const cardClosedAt = useRef(-Infinity);
-  useEffect(() => {
-    if (!card) cardClosedAt.current = timeNow.current;
-  }, [card]);
+  }, [stats.caught, step]);
 
   // The tips, once the steps are behind them: each the first time it applies, for a few seconds.
   useEffect(() => {
@@ -189,9 +177,6 @@ export function useGuide(engineRef, stats) {
       if (stats.time - since.current > SHOW_FOR) setTip(null);
       return;
     }
-    // (a restart turns the clock back below it, and then it no longer applies)
-    const sinceCard = stats.time - cardClosedAt.current;
-    if (sinceCard >= 0 && sinceCard < CARD_GAP) return;
     const eng = engineRef.current;
     if (!eng) return;
     const shown = tipsShown.current;
@@ -212,17 +197,14 @@ export function useGuide(engineRef, stats) {
     if (!next) return;
     shown.add(next);
     writeSet(TIPS_KEY, shown);
-    // the first time, the tip is a card and that is all; a tip already carded (only if the tips
-    // were forgotten and the cards were not) falls back to the small bubble
-    if (openCard(next, "tip", next.startsWith("mat") ? stats.nowId : null)) return;
     since.current = stats.time;
     setTip(next);
-  }, [live, step, tip, stats.time, stats.nowId, engineRef, openCard]);
+  }, [live, step, tip, stats.time, stats.nowId, engineRef]);
 
   const skip = useCallback(() => {
     for (const id of Object.keys(TIP_TARGET)) tipsShown.current.add(id);
     writeSet(TIPS_KEY, tipsShown.current);
-    for (const id of [...STEPS.map((s) => s.id), ...Object.keys(TIP_TARGET), "caught"]) cardsShown.current.add(id);
+    for (const id of CARDS) cardsShown.current.add(id);
     writeSet(CARDS_KEY, cardsShown.current);
     setTip(null);
     setCard(null);
