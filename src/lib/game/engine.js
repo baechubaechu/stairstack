@@ -11,7 +11,7 @@ import { aimOverHead, charStep, createCharacter, headStrike, respawn } from "./c
 import { forecastTip, settle } from "./tipping";
 import { applyLoads, effect, removeMember } from "./loads";
 import { descend, release, spawnActive } from "./drop";
-import { seedFloor, stepFloors } from "./floors";
+import { seedFloor, stepFloors, underSlab } from "./floors";
 import { advanceRun, buryDeep, petrify, reachHeight, resetRun } from "./survival";
 import { advanceTurn, blockedView, turnInfo, turnView } from "./turn";
 import { createViews, refresh, viewFor } from "./views";
@@ -336,6 +336,8 @@ export function createEngine(RAPIER, input) {
     },
     // Whether the member in play, dropped where it is aimed, would come down on the climber.
     aimOverHead: () => aimOverHead(g),
+    // Whether the climber's head is up against a pencilled floor slab on the face being read.
+    underSlab: () => underSlab(g),
     // Shield the worker's head (true) or not: while shielded, a member that would come down on
     // them is caught and taken away instead of ending the run (see step).
     shieldHead(on) {

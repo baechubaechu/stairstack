@@ -22,7 +22,7 @@ export default function GuideBubble({ guide }) {
           <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.22em] text-ochre">
             {guide.index >= 0 ? t("guide.stepOf", { n: guide.index + 1, total: guide.total }) : t("guide.tip")}
           </p>
-          <p className="mt-0.5 text-[13px] leading-snug text-foreground">{t(guide.id === "tip" ? "guide.tipArrow" : `guide.${guide.id}`)}</p>
+          <p className="mt-0.5 text-[13px] leading-snug text-foreground">{t(`guide.${guide.id}`)}</p>
         </div>
         <button
           type="button"

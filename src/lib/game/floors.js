@@ -83,6 +83,24 @@ export function stepFloors(g) {
   return false;
 }
 
+// How close the climber's head must come under a pencilled slab to count as touching it, in metres.
+const TOUCH = 0.12;
+
+// Whether the climber's head is up against the underside of a pencilled slab on the face being
+// read — the moment they find it is a ceiling here (the guide's slab card waits for this).
+export function underSlab(g) {
+  const { character: c } = g;
+  const head = c.y + c.hh;
+  for (const m of g.members) {
+    if (!m.floor || m.floor.active || m.stone) continue;
+    const bottom = m.body.translation().y - m.hy;
+    if (head < bottom - TOUCH || head > bottom + TOUCH) continue;
+    const e = extent(g, m);
+    if (c.x >= e.minU && c.x <= e.maxU) return true;
+  }
+  return false;
+}
+
 // A slab nobody has stood on yet is not there for anything but the climber.
 export function isPencilled(m) {
   return !!(m.floor && !m.floor.active);

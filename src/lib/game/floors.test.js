@@ -59,6 +59,15 @@ describe("floor slabs", () => {
     expect(c.y + c.hh).toBeLessThanOrEqual(slab.body.translation().y - slab.hy + 0.01);
   });
 
+  it("tells when the climber's head is up against a pencilled slab", () => {
+    const c = engine.character;
+    const slab = floors()[0];
+    c.x = 0;
+    expect(engine.underSlab()).toBe(false); // on the ground, far below it
+    c.y = slab.body.translation().y - slab.hy - c.hh; // head touching its underside
+    expect(engine.underSlab()).toBe(true);
+  });
+
   it("turns solid when stood on, and lays the next storey higher", () => {
     const c = engine.character;
     const slab = floors()[0];

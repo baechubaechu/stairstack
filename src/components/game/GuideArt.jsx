@@ -281,62 +281,88 @@ function CaughtScene({ t }) {
   );
 }
 
-// A member whose weight hangs past its support tips that way; one held over it lands level.
-function TipScene({ t, steady = false }) {
+// Turning back: the drone swings round to the next face, but a member already stands where the
+// worker would come in there, so it swings straight back and the worker stays put.
+function TurnBackScene({ t }) {
   return (
     <>
-      <Sky />
-      <line x1="240" y1="0" x2="240" y2="300" stroke="#1d252b" strokeWidth="4" />
-      {/* left: the weight past the edge, so it tips */}
-      <Box x={50} y={190} w={60} h={60} fill={C.bricks} />
+      <rect x="0" y="0" width="480" height="300" fill="#2a3238" />
+      <rect x="180" y="60" width="120" height="120" fill="#4a535b" stroke={C.ink} strokeWidth="2" />
+      <Box x={192} y={72} w={50} h={36} fill={C.plywood} />
+      <Box x={196} y={130} w={40} h={38} fill={C.cement} />
+      {/* the member standing where the worker would arrive on the right face */}
+      <Box x={302} y={128} w={30} h={48} fill={C.bricks} />
+      <Mark x={346} y={118} ok={false} />
+      <text x="240" y="196" dy="18" textAnchor="middle" fontSize="12" fill="#aeb7c0">{t("face.front")}</text>
+      <path d="M316 190 Q 340 150 316 140" fill="none" stroke={C.bad} strokeWidth="2.5" strokeDasharray="4 5" opacity="0.8" />
       <g>
-        <AT type="rotate" values="0 110 190;0 110 190;26 110 190;26 110 190" keyTimes="0;0.3;0.6;1" dur="3.5s" />
-        <Box x={70} y={178} w={140} h={12} fill={C.plywood} />
-        <circle cx="140" cy="184" r="4" fill={C.ink} />
+        <AT type="rotate" values="0 240 120;0 240 120;-90 240 120;-90 240 120;0 240 120;0 240 120" keyTimes="0;0.2;0.4;0.5;0.7;1" dur="4s" />
+        <g transform="translate(240 262)">
+          <path d="M0 -10 L-62 -66 L62 -66 Z" fill={C.ochre} opacity="0.16" />
+          <rect x="-16" y="-9" width="32" height="18" rx="4" fill="#2e363d" stroke={C.ochre} strokeWidth="2" />
+          <circle r="5" fill="#9fe08a" />
+        </g>
       </g>
-      <path d="M150 150 q34 2 44 28" fill="none" stroke={C.ochre} strokeWidth="4" markerEnd="url(#ga-head)" />
-      <Mark x={210} y={110} ok={false} />
-      {/* right: cement settles level wherever it lands; otherwise, the weight over its support */}
-      {steady ? (
-        <>
-          <Box x={270} y={190} w={60} h={60} fill={C.bricks} />
-          <Box x={300} y={150} w={80} h={40} fill={C.cement} />
-          <circle cx="340" cy="170" r="4" fill={C.ink} />
-        </>
-      ) : (
-        <>
-          <Box x={300} y={190} w={60} h={60} fill={C.bricks} />
-          <Box x={260} y={178} w={140} h={12} fill={C.plywood} />
-          <circle cx="330" cy="184" r="4" fill={C.ink} />
-        </>
-      )}
-      <Mark x={440} y={110} ok />
-      <Label x={120} y={285}>{t(steady ? "art.cement.other" : "art.tip.bad")}</Label>
-      <Label x={360} y={285}>{t(steady ? "art.cement.self" : "art.tip.good")}</Label>
+      <WorkerTop x={316} y={196} />
+      <Label x={16} y={30} anchor="start">{t("art.turnBack.blocked")}</Label>
+      <Label x={16} y={54} anchor="start" color="#ffb4a6">{t("art.turnBack.back")}</Label>
     </>
   );
 }
 
-// A floor slab is a ceiling on the faces without its gap, and a way up on the face with it.
-function SlabScene({ t }) {
-  const up = "M300 250 L400 250 Q 410 180 430 190 Q 446 70 396 118";
+// A pencilled floor slab overhead: the worker jumps and bumps their hard hat on it. The way past
+// is somewhere else — the card only hints at it.
+function SlabHintScene({ t }) {
+  return (
+    <>
+      <Sky />
+      <Box x={0} y={104} w={480} h={16} fill={C.slab} dashed opacity={0.8} />
+      <Box x={170} y={180} w={140} h={70} fill={C.bricks} />
+      <g>
+        <AT type="translate" values="0 0;0 -14;0 0;0 0;0 -14;0 0;0 0" keyTimes="0;0.12;0.24;0.4;0.52;0.64;1" dur="3s" />
+        <Worker x={240} y={180} />
+      </g>
+      {[0, 0.4].map((b) => (
+        <g key={b} opacity="0">
+          <A attributeName="opacity" values="0;0;1;0;0" keyTimes={`0;${b + 0.1};${b + 0.12};${b + 0.24};1`} dur="3s" />
+          <path
+            d="M0 -14 L4 -5 L13 -6 L7 1 L12 9 L3 6 L0 14 L-3 6 L-12 9 L-7 1 L-13 -6 L-4 -5 Z"
+            transform="translate(240 124)"
+            fill="#ffd25a"
+            stroke={C.ink}
+            strokeWidth="1"
+          />
+        </g>
+      ))}
+      <text x="240" y="76" textAnchor="middle" fontSize="54" fontWeight="800" fill={C.ochre} stroke="#1d252b" strokeWidth="5" paintOrder="stroke">
+        ?
+        <A attributeName="opacity" values="0.5;1;0.5" dur="1.5s" />
+      </text>
+      <path d="M330 220 C 420 220 440 170 440 140" fill="none" stroke={C.ochre} strokeWidth="4" strokeDasharray="6 6" markerEnd="url(#ga-head)">
+        <A attributeName="stroke-dashoffset" values="24;0" dur="1s" />
+      </path>
+      <Label x={240} y={285}>{t("art.slabHint.bump")}</Label>
+    </>
+  );
+}
+
+// Cement settles level wherever it lands — where a slab hanging past its support tips over.
+function CementScene({ t }) {
   return (
     <>
       <Sky />
       <line x1="240" y1="0" x2="240" y2="300" stroke="#1d252b" strokeWidth="4" />
-      <Box x={14} y={104} w={212} h={14} fill={C.slab} dashed opacity={0.75} />
-      <Worker x={110} y={250} />
-      <path d="M110 205 L110 126" stroke={C.label} strokeWidth="2" strokeDasharray="3 6" opacity="0.7" markerEnd="url(#ga-head)" />
-      <Mark x={150} y={150} ok={false} />
-      <Box x={254} y={104} w={150} h={14} fill={C.slab} dashed opacity={0.75} />
-      <Box x={412} y={190} w={50} h={60} fill={C.bricks} />
-      <path d={up} fill="none" stroke={C.label} strokeWidth="2" strokeDasharray="3 6" opacity="0.6" />
-      <g transform={STILL ? "translate(396 118)" : undefined}>
-        <AM path={up} dur="4.5s" keyPoints="0;1;1" keyTimes="0;0.8;1" calcMode="linear" />
-        <Worker />
+      <Box x={50} y={190} w={60} h={60} fill={C.bricks} />
+      <g>
+        <AT type="rotate" values="0 110 190;0 110 190;26 110 190;26 110 190" keyTimes="0;0.3;0.6;1" dur="3.5s" />
+        <Box x={70} y={178} w={140} h={12} fill={C.plywood} />
       </g>
-      <Label x={120} y={285}>{t("art.slab.closed")}</Label>
-      <Label x={360} y={285}>{t("art.slab.open")}</Label>
+      <Mark x={210} y={110} ok={false} />
+      <Box x={270} y={190} w={60} h={60} fill={C.bricks} />
+      <Box x={300} y={150} w={80} h={40} fill={C.cement} />
+      <Mark x={440} y={110} ok />
+      <Label x={120} y={285}>{t("art.cement.other")}</Label>
+      <Label x={360} y={285}>{t("art.cement.self")}</Label>
     </>
   );
 }
@@ -432,11 +458,11 @@ const SCENES = {
   edge: TurnScene,
   lava: LavaScene,
   caught: CaughtScene,
-  tip: TipScene,
-  slab: SlabScene,
+  turnBack: TurnBackScene,
+  slabHint: SlabHintScene,
   matGlass: GlassScene,
   matPipes: PipesScene,
-  matCement: (p) => <TipScene {...p} steady />,
+  matCement: CementScene,
   matHeavy: HeavyScene,
 };
 
@@ -444,12 +470,13 @@ const SCENES = {
 // it would be specks, so it is left out and the bubble's own text says it.
 const NO_TEXT = () => "";
 
+// (Decorative: the card's or bubble's text beside it says the same thing in words.)
 export default function GuideArt({ id, small = false }) {
   const { t } = useLang();
   const Scene = SCENES[id];
   if (!Scene) return null;
   return (
-    <svg viewBox="0 0 480 300" className="block h-auto w-full" role="img" aria-label={t(`card.title.${id}`)} style={{ fontFamily: "inherit" }}>
+    <svg viewBox="0 0 480 300" className="block h-auto w-full" aria-hidden="true" style={{ fontFamily: "inherit" }}>
       <Defs />
       <Scene t={small ? NO_TEXT : t} />
     </svg>

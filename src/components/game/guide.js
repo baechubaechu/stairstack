@@ -3,17 +3,19 @@
 // one, walk off the end of the view and round the tower's corner (finding a way on another face
 // is the heart of the game, so it is taught, not left to be found). The run is held until all
 // three are done — the lava still, and nothing scored (see advanceRun) — so nobody is burnt
-// before they can move and nobody earns points by waiting; then it is let go with a warning.
-// After that, three tips each appear once, the first time they matter: walking off an edge (for
-// whoever skipped the steps), the tip arrow, a pencilled floor slab, each special material.
-// Everything is remembered per browser; the pause menu can start the guide over.
+// before they can move and nobody earns points by waiting; then it is let go, and the lava
+// warning says that the lava and the score start now.
 //
-// The three steps that teach the controls — drop, climb, turn — each open with a card over the
-// whole screen the first time, and the run stands still (engine.holdRun) until the player closes
-// it: the beta showed small bubbles over the views go unread. After that the step keeps its small
-// bubble over its view as a reminder. Everything else (the lava warning, the tips) stays a bubble
-// that doesn't stop play — a card for every tip was too many — with its example playing small
-// beside the text.
+// Three things are worth stopping the run for, each once, as a card over the whole screen
+// (engine.holdRun) until the player closes it — the beta showed small bubbles go unread:
+// - the basics, as the guide opens: dropping, climbing, and that a drop in the worker's line on
+//   the drone lands on their head;
+// - turning a corner, once they have climbed: walk off the end to turn, and the turn folds back
+//   when the spot they would arrive on is taken;
+// - a floor slab, the first time their head meets one: only the hint to try another corner.
+// Everything else is a bubble that doesn't stop play, with its worked example playing small
+// beside the text: the edge tip (for whoever skipped the steps) and the first of each special
+// material. Everything is remembered per browser; the pause menu can start the guide over.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EDGE_LINE, HEAVY, MEMBER_BY_ID, materialOf } from "@/lib/game/constants";
 import { track } from "@/lib/telemetry";
@@ -28,12 +30,15 @@ export const STEPS = [
   { id: "turn", target: "elevation" },
   { id: "lava", target: "elevation" },
 ];
-// The steps during which the run is held — and the only ones that open with a card.
+// The steps during which the run is held.
 const HELD = new Set(["drop", "climb", "turn"]);
-const CARDS = HELD;
+// The card each step opens with, the first time it comes up.
+const STEP_CARD = { drop: "basics", turn: "turn" };
+// Every card there is (see GuideCard).
+const CARD_IDS = ["basics", "turn", "slab"];
 // How high the climber's feet must stand to count as having climbed onto a member, in metres.
 const CLIMBED = 0.2;
-const TIP_TARGET = { edge: "elevation", tip: "plan", slab: "elevation", matGlass: "plan", matPipes: "plan", matCement: "plan", matHeavy: "plan" };
+const TIP_TARGET = { edge: "elevation", matGlass: "plan", matPipes: "plan", matCement: "plan", matHeavy: "plan" };
 // The material tips: which one the member on the hook calls for, the first time one like it comes.
 function materialTip(typeId) {
   const type = MEMBER_BY_ID[typeId];
@@ -49,8 +54,6 @@ function materialTip(typeId) {
 const SHOW_FOR = 8;
 // How near the end of the view the climber must come for the edge tip, in metres.
 const EDGE_NEAR = 1.4;
-// How close under a pencilled floor slab the climber must be for its tip, in metres.
-const SLAB_NEAR = 2.5;
 
 function read(key) {
   try {
@@ -73,8 +76,7 @@ const writeSet = (key, set) => write(key, [...set].join(","));
 export function useGuide(engineRef, stats) {
   const [step, setStep] = useState(() => (read(DONE_KEY) ? null : "drop"));
   const [tip, setTip] = useState(null);
-  // the card over the screen, if one is up: { id, kind, member, opened } — in play only a step's
-  // ("step"); the dev hook below can put up any of them ("tip", "caught") to look at
+  // the card over the screen, if one is up: { id, opened }
   const [card, setCard] = useState(null);
   const tipsShown = useRef(readSet(TIPS_KEY));
   const cardsShown = useRef(readSet(CARDS_KEY));
@@ -90,20 +92,17 @@ export function useGuide(engineRef, stats) {
     track("guide", { step: "steps", event: how });
   }, []);
 
-  // Put a step's card up unless it has been seen before. It counts as seen once it is closed, so a
-  // card left open when the tab goes comes back next time.
+  // Put a card up unless it has been seen before. It counts as seen once it is closed, so a card
+  // left open when the tab goes comes back next time.
   const openCard = useCallback((id) => {
-    if (!CARDS.has(id) || cardsShown.current.has(id)) return;
-    setCard({ id, kind: "step", member: null, opened: performance.now() });
+    if (cardsShown.current.has(id)) return;
+    setCard({ id, opened: performance.now() });
   }, []);
 
-  // Dev builds can put any card up from the console to look at it: __guideCard("matGlass", "glass").
+  // Dev builds can put any card up from the console to look at it: __guideCard("turn").
   useEffect(() => {
     if (!import.meta.env.DEV) return undefined;
-    window.__guideCard = (id, member = null) => {
-      const kind = STEPS.some((s) => s.id === id) ? "step" : id === "caught" ? "caught" : "tip";
-      setCard({ id, kind, member, opened: performance.now() });
-    };
+    window.__guideCard = (id) => setCard({ id, opened: performance.now() });
     return () => delete window.__guideCard;
   }, []);
 
@@ -132,11 +131,17 @@ export function useGuide(engineRef, stats) {
     }
   }, [engineRef, step, card, stats.mode, stats.over, stats.elapsed]);
 
-  // Each step's card, the first time the step comes up.
+  // A step's card, the first time the step comes up.
   useEffect(() => {
-    if (stats.mode !== "play" || stats.over || !step || card) return;
-    openCard(step);
+    if (stats.mode !== "play" || stats.over || !STEP_CARD[step] || card) return;
+    openCard(STEP_CARD[step]);
   }, [step, card, stats.mode, stats.over, openCard]);
+
+  // The slab card, the first time the climber's head meets a pencilled slab — whenever that is.
+  useEffect(() => {
+    if (!live || card || cardsShown.current.has("slab")) return;
+    if (engineRef.current?.underSlab()) openCard("slab");
+  }, [live, card, stats.elapsed, engineRef, openCard]);
 
   // Move through the steps as the player does what they ask. (While the run is held the height
   // score stands still, so the climb is judged by where the climber stands, not by the score.)
@@ -181,16 +186,9 @@ export function useGuide(engineRef, stats) {
     if (!eng) return;
     const shown = tipsShown.current;
     const c = eng.character;
-    const feet = c.y - c.hh;
     let next = null;
     if (!shown.has("edge") && !eng.turnInfo && Math.abs(c.x) > EDGE_LINE - EDGE_NEAR) next = "edge";
-    else if (!shown.has("tip") && eng.tipForecast()) next = "tip";
-    else if (
-      !shown.has("slab") &&
-      eng.members.some((m) => m.floor && !m.floor.active && m.body.translation().y - m.hy - feet < SLAB_NEAR)
-    ) {
-      next = "slab";
-    } else {
+    else {
       const mat = materialTip(stats.nowId);
       if (mat && !shown.has(mat)) next = mat;
     }
@@ -204,7 +202,7 @@ export function useGuide(engineRef, stats) {
   const skip = useCallback(() => {
     for (const id of Object.keys(TIP_TARGET)) tipsShown.current.add(id);
     writeSet(TIPS_KEY, tipsShown.current);
-    for (const id of CARDS) cardsShown.current.add(id);
+    for (const id of CARD_IDS) cardsShown.current.add(id);
     writeSet(CARDS_KEY, cardsShown.current);
     setTip(null);
     setCard(null);
@@ -242,14 +240,8 @@ export function useGuide(engineRef, stats) {
     target: current ? (step ? STEPS.find((s) => s.id === step).target : TIP_TARGET[tip]) : null,
     index: step ? STEPS.findIndex((s) => s.id === step) : -1,
     total: STEPS.length,
-    // the card over the whole screen, with what it is about and where that is on screen
-    card: card && stats.mode === "play" && !stats.over
-      ? {
-          ...card,
-          target: card.kind === "step" ? STEPS.find((s) => s.id === card.id).target : card.kind === "caught" ? "plan" : TIP_TARGET[card.id],
-          index: card.kind === "step" ? STEPS.findIndex((s) => s.id === card.id) : -1,
-        }
-      : null,
+    // the card over the whole screen, if one is up (only while a run is live)
+    card: card && stats.mode === "play" && !stats.over ? card : null,
     closeCard,
     skip,
     restartGuide,

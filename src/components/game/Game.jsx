@@ -459,7 +459,7 @@ export default function Game() {
         {comic && stats.mode === "menu" && !touchGate ? <ComicIntro onDone={closeComic} /> : null}
         {/* a guide card holds the run until it is closed (the pause menu, if opened, goes over it) */}
         {guide.card && !stats.paused ? (
-          <GuideCard card={guide.card} total={guide.total} onClose={guide.closeCard} onSkip={guide.skip} />
+          <GuideCard card={guide.card} onClose={guide.closeCard} onSkip={guide.skip} />
         ) : null}
         {stats.mode === "play" && stats.paused && !stats.over ? (
           <PauseOverlay
