@@ -47,16 +47,16 @@ their head in the elevation; the foreman — the player — a subtitle under the
 the hook at the right, next to the plan, and the ones waiting to its left — keyed by drop order so each drop
 slides the line one place right), `CabConsole.jsx` (the control desk: a stick console at each end, the
 instrument panel — score, height vs lava, brake dial — between them). The story and its wording live in `docs/story-ko.md`.
-`guide.js` (`useGuide`) + `GuideBubble.jsx`: the first-run guide — steps drop → climb → turn → lava warning over
-the view each is about (the screen's `glow`), the run held (`engine.holdLava`: no lava, no score) until the first
-three are done; the lava warning says the lava and the score start now. Then one-time tips as bubbles (edge turn,
-each special material). While the steps run the worker's head is shielded (`engine.shieldHead`): a drop onto them
-is caught and explained instead of ending the run. Three full-screen cards (`GuideCard.jsx`), each once, freeze the
-run (`engine.holdRun`, separate from the pause menu) until closed: `basics` (drop + climb + the head-drop danger) as
-the guide opens, `turn` (turning + the fold-back when the spot is taken) once they've climbed, `slab` (only the hint
-to try another corner) the first time their head meets a pencilled slab (`engine.underSlab`). Cards show worked
-examples side by side and bubbles one as a thumbnail (`GuideArt.jsx`, looping SVG). Dev builds open a card from the
-console: `__guideCard("turn")`.
+`guide.js` (`useGuide`) + `GuideBubble.jsx`: the first-run guide — steps drop → climb → lava warning over the view
+each is about (the screen's `glow`), the run held (`engine.holdLava`: no lava, no score) until the first two are
+done; the lava warning says the lava and the score start now. Then one-time tips as bubbles (edge turn, each special
+material). While the steps run the worker's head is shielded (`engine.shieldHead`): a drop onto them is caught and
+explained instead of ending the run. Two full-screen cards (`GuideCard.jsx`), each once, freeze the run
+(`engine.holdRun`, separate from the pause menu) until closed: `basics` (drop + climb + the head-drop danger) as the
+guide opens, and `turn` (blocked by the slab — hint: try another corner; turning; the fold-back when the spot is
+taken) the first time their head meets a pencilled slab (`engine.underSlab`). Cards show worked examples side by
+side and bubbles one as a thumbnail (`GuideArt.jsx`, looping SVG). Dev builds open a card from the console:
+`__guideCard("turn")`.
 Remembered in localStorage; the pause menu restarts it.
 `src/components/game/art/` — decoration only, never read by the engine: `materials.js` (per-type member
 textures, top-lit shading, contact shadows), `scene.js` (dusk sky, foundation section, lava surface/glow/

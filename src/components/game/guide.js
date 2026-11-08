@@ -1,21 +1,21 @@
 // The first-run guide. A first-time player gets one short prompt at a time over the view it is
-// about, and each goes away when they have done the thing it asks: drop a member, climb onto
-// one, walk off the end of the view and round the tower's corner (finding a way on another face
-// is the heart of the game, so it is taught, not left to be found). The run is held until all
-// three are done — the lava still, and nothing scored (see advanceRun) — so nobody is burnt
-// before they can move and nobody earns points by waiting; then it is let go, and the lava
-// warning says that the lava and the score start now.
+// about, and each goes away when they have done the thing it asks: drop a member, then climb onto
+// one. The run is held until both are done — the lava still, and nothing scored (see advanceRun) —
+// so nobody is burnt before they can move and nobody earns points by waiting; then it is let go,
+// and the lava warning says that the lava and the score start now.
 //
-// Three things are worth stopping the run for, each once, as a card over the whole screen
+// Two things are worth stopping the run for, each once, as a card over the whole screen
 // (engine.holdRun) until the player closes it — the beta showed small bubbles go unread:
 // - the basics, as the guide opens: dropping, climbing, and that a drop in the worker's line on
 //   the drone lands on their head;
-// - turning a corner, once they have climbed: walk off the end to turn, and the turn folds back
-//   when the spot they would arrive on is taken;
-// - a floor slab, the first time their head meets one: only the hint to try another corner.
+// - turning a corner, the first time their head meets a floor slab — the moment the face they are
+//   on has no way up and turning is the answer: walk off the end to turn, and the turn folds back
+//   when the spot they would arrive on is taken. (Finding a way on another face is the heart of
+//   the game, so it is taught when it is needed.)
 // Everything else is a bubble that doesn't stop play, with its worked example playing small
-// beside the text: the edge tip (for whoever skipped the steps) and the first of each special
-// material. Everything is remembered per browser; the pause menu can start the guide over.
+// beside the text: the edge tip (whoever walks off an end before they have met a slab) and the
+// first of each special material. Everything is remembered per browser; the pause menu can start
+// the guide over.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EDGE_LINE, HEAVY, MEMBER_BY_ID, materialOf } from "@/lib/game/constants";
 import { track } from "@/lib/telemetry";
@@ -27,15 +27,14 @@ const CARDS_KEY = "stairstack.guide.cards";
 export const STEPS = [
   { id: "drop", target: "plan" },
   { id: "climb", target: "elevation" },
-  { id: "turn", target: "elevation" },
   { id: "lava", target: "elevation" },
 ];
 // The steps during which the run is held.
-const HELD = new Set(["drop", "climb", "turn"]);
+const HELD = new Set(["drop", "climb"]);
 // The card each step opens with, the first time it comes up.
-const STEP_CARD = { drop: "basics", turn: "turn" };
+const STEP_CARD = { drop: "basics" };
 // Every card there is (see GuideCard).
-const CARD_IDS = ["basics", "turn", "slab"];
+const CARD_IDS = ["basics", "turn"];
 // How high the climber's feet must stand to count as having climbed onto a member, in metres.
 const CLIMBED = 0.2;
 const TIP_TARGET = { edge: "elevation", matGlass: "plan", matPipes: "plan", matCement: "plan", matHeavy: "plan" };
@@ -81,7 +80,6 @@ export function useGuide(engineRef, stats) {
   const tipsShown = useRef(readSet(TIPS_KEY));
   const cardsShown = useRef(readSet(CARDS_KEY));
   const since = useRef(0); // run time the current lava warning or tip went up
-  const turnsBefore = useRef(0); // corners turned this run when the turn step came up
 
   // (a card up holds the run, so nothing the guide watches moves while it is open)
   const live = stats.mode === "play" && !stats.paused && !stats.over && !stats.held;
@@ -137,10 +135,16 @@ export function useGuide(engineRef, stats) {
     openCard(STEP_CARD[step]);
   }, [step, card, stats.mode, stats.over, openCard]);
 
-  // The slab card, the first time the climber's head meets a pencilled slab — whenever that is.
+  // The corner card, the first time the climber's head meets a pencilled slab — whenever that is.
   useEffect(() => {
-    if (!live || card || cardsShown.current.has("slab")) return;
-    if (engineRef.current?.underSlab()) openCard("slab");
+    if (!live || card || cardsShown.current.has("turn")) return;
+    if (engineRef.current?.underSlab()) {
+      // the edge tip has nothing left to teach once the card has
+      tipsShown.current.add("edge");
+      writeSet(TIPS_KEY, tipsShown.current);
+      setTip((t) => (t === "edge" ? null : t));
+      openCard("turn");
+    }
   }, [live, card, stats.elapsed, engineRef, openCard]);
 
   // Move through the steps as the player does what they ask. (While the run is held the height
@@ -154,19 +158,12 @@ export function useGuide(engineRef, stats) {
       setStep("climb");
     } else if (step === "climb" && c && c.grounded && c.y - c.hh >= CLIMBED) {
       track("guide", { step: "climb", event: "done", t: at });
-      turnsBefore.current = stats.turns;
-      setStep("turn");
-    } else if (step === "turn" && stats.turns > turnsBefore.current) {
-      track("guide", { step: "turn", event: "done", t: at });
-      // the edge tip has nothing left to teach
-      tipsShown.current.add("edge");
-      writeSet(TIPS_KEY, tipsShown.current);
       since.current = stats.time;
       setStep("lava");
     } else if (step === "lava" && stats.time - since.current > SHOW_FOR) {
       finishSteps("done");
     }
-  }, [live, step, stats.manualDrops, stats.turns, stats.elapsed, stats.time, engineRef, finishSteps]);
+  }, [live, step, stats.manualDrops, stats.elapsed, stats.time, engineRef, finishSteps]);
 
   // Count the drops the shield caught, so we can see how often new players aim onto the worker.
   const caughtBefore = useRef(0);

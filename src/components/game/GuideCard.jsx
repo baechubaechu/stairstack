@@ -18,16 +18,14 @@ const CARDS = {
       { art: "caught", where: "elevation", text: "card.basics.head", danger: true },
     ],
   },
+  // comes up the first time the worker's head meets a floor slab: blocked here, so turn
   turn: {
     tag: "card.tag.guide",
     panels: [
-      { art: "turn", where: "elevation", text: "card.turn.walk", keys: ["A", "D"] },
+      { art: "slabHint", where: "elevation", text: "card.turn.slab" },
+      { art: "turn", where: "elevation", text: "card.turn.walk", keys: ["A", "D"], strong: true },
       { art: "turnBack", where: "elevation", text: "card.turn.back" },
     ],
-  },
-  slab: {
-    tag: "card.tag.hint",
-    panels: [{ art: "slabHint", where: "elevation", text: "card.slab.hint", strong: true }],
   },
 };
 
@@ -63,7 +61,7 @@ function Panel({ panel, n, numbered }) {
         </div>
         <p
           className={`leading-snug ${
-            panel.danger ? "text-[16px] font-semibold text-[#a3200f]" : panel.strong ? "text-[22px] font-bold text-[#8a4f05]" : "text-[16px] text-[#2a2f33]"
+            panel.danger ? "text-[16px] font-semibold text-[#a3200f]" : panel.strong ? "text-[16px] font-bold text-[#8a4f05]" : "text-[16px] text-[#2a2f33]"
           }`}
         >
           {t(panel.text)}
@@ -133,18 +131,14 @@ export default function GuideCard({ card, onClose, onSkip }) {
         </div>
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-          {card.id !== "slab" ? (
-            <button
-              type="button"
-              data-testid="guide-card-skip"
-              onClick={onSkip}
-              className="font-mono text-[12px] text-[#5b636b] underline hover:text-[#2a2f33]"
-            >
-              {t("card.skip")}
-            </button>
-          ) : (
-            <span />
-          )}
+          <button
+            type="button"
+            data-testid="guide-card-skip"
+            onClick={onSkip}
+            className="font-mono text-[12px] text-[#5b636b] underline hover:text-[#2a2f33]"
+          >
+            {t("card.skip")}
+          </button>
           <div className="flex items-center gap-3">
             <span className="hidden font-mono text-[11px] text-[#5b636b] sm:inline">{t("card.hint")}</span>
             <button
