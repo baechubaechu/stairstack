@@ -224,7 +224,14 @@ export function useGuide(engineRef, stats) {
     const next = read(DONE_KEY) ? null : "drop";
     since.current = 0;
     setTip(null);
-    setCard(null); // a card left open by a restart comes back (it was never closed, so never seen)
+    // A run that opens on a step puts that step's card up here rather than waiting for the step to
+    // change: "show the guide again" from the first step leaves the step as it was, so nothing
+    // else would notice the card has been forgotten. A card a restart cut short comes back too,
+    // since it was never closed and so never counted as seen.
+    const cardId = STEP_CARD[next];
+    const opening = cardId && !cardsShown.current.has(cardId) ? { id: cardId, opened: performance.now() } : null;
+    setCard(opening);
+    engineRef.current?.holdRun(Boolean(opening));
     setStep(next);
     engineRef.current?.holdLava(next === "drop");
     engineRef.current?.holdAutoDrop(next === "drop");
