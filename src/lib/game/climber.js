@@ -16,6 +16,8 @@ import {
   JUMP_BUFFER,
   JUMP_CUT,
   JUMP_V,
+  KNOCK_HOP,
+  KNOCK_V,
   MAX_FALL,
   MOVE_SPEED,
   RUN_ACCEL,
@@ -25,6 +27,7 @@ import {
   SPAWN,
   STEP_PROBE,
   STEP_UP,
+  STUN_SECONDS,
 } from "./constants";
 import { penetration } from "./hull";
 import { beginTurn } from "./turn";
@@ -51,6 +54,22 @@ export function createCharacter() {
   return c;
 }
 
+const NO_INPUT = { left: false, right: false, jump: false };
+
+// Battle rules: a member coming down on the head stuns the worker and knocks them sideways, away
+// from the member's middle on the face being read, with a little hop — instead of ending the run.
+export function knock(g, m) {
+  const c = g.character;
+  const e = extent(g, m);
+  const away = c.x >= (e.minU + e.maxU) / 2 ? 1 : -1;
+  c.stun = STUN_SECONDS;
+  c.vx = away * KNOCK_V;
+  c.vy = Math.max(c.vy, KNOCK_HOP);
+  c.rising = false;
+  c.jumpBuffer = 0;
+  m.knocked = true; // the same member never strikes twice
+}
+
 export function respawn(character) {
   character.x = SPAWN.x;
   character.y = SPAWN.y;
@@ -60,6 +79,7 @@ export function respawn(character) {
   character.jumpBuffer = 0;
   character.jumpHeld = false;
   character.rising = false;
+  character.stun = 0;
 }
 
 // A member that descends through the climber's head plane while over its column ends the run.
@@ -69,6 +89,7 @@ export function headStrike(g) {
   const { character } = g;
   const headTop = character.y + character.hh;
   for (const m of g.members) {
+    if (m.knocked) continue; // it has already knocked the worker aside (battle rules)
     if (m.stone || m.floor) continue; // basalt and floor slabs are fixed: they can't come down on anyone
     const e = extent(g, m);
     const prev = m.bottom ?? e.bottom;
@@ -175,7 +196,11 @@ function stepUp(g, dir, fromY) {
 
 // One fixed climber step: input, gravity, the collision sweep, and walking out of an end.
 export function charStep(g, h) {
-  const { character: c, input, state } = g;
+  const { character: c, state } = g;
+  // A stunned worker (battle rules: knocked by a member on the head) has no control until it wears
+  // off — no running, no jumping — and only the knock carries them.
+  if (c.stun > 0) c.stun = Math.max(0, c.stun - h);
+  const input = c.stun > 0 ? NO_INPUT : g.input;
   let dir = 0;
   if (input.left) dir -= 1;
   if (input.right) dir += 1;

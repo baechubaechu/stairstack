@@ -500,6 +500,25 @@ export default function PlanView({ engineRef, onDrop }) {
         drawBox(ctx, cam, verts, { type: pl.type.id, hex: pl.type.hex, alpha: 0.85, dash: [6, 4] });
       }
 
+      // rival cranes (dev-only battle trial): where each is about to drop, in red
+      for (const r of eng.botTargets()) {
+        const rq = quatFromEuler(0, r.yaw, 0);
+        const rb = r.landing - r.type.h / 2;
+        const rl = boxVertices(r.type.w / 2, 0, r.type.d / 2, { x: r.x, y: rb, z: r.z }, rq);
+        const rf = [0, 1, 5, 4].map((i) => cam.project(rl[i][0], rl[i][1], rl[i][2]));
+        ctx.save();
+        tracePts(ctx, rf);
+        ctx.globalAlpha = 0.2 + 0.3 * r.progress;
+        ctx.fillStyle = "#e5484d";
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = "#e5484d";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.restore();
+      }
+
       const tip = eng.tipForecast();
       if (tip) {
         const quarter = Math.round(pl.yaw / (Math.PI / 2));

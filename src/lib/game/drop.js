@@ -37,7 +37,7 @@ export function release(g) {
 // same spot would put the new member inside the last, still on its way down — and with their
 // sideways motion locked the solver could only fling one of them straight up. So the release is
 // lifted clear of anything it would overlap, first.
-function clearOf(g, type, x, y, z, yaw) {
+export function clearOf(g, type, x, y, z, yaw) {
   const { RAPIER, world, members } = g;
   const shape = new RAPIER.Cuboid(type.w / 2, type.h / 2, type.d / 2);
   const rot = quatFromEuler(0, yaw, 0);

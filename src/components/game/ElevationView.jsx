@@ -125,6 +125,58 @@ function drawDeath(ctx, eng, X, Y, scale, time) {
 
 // The tip forecast on the member in flight: a curved arrow over its end on side `dir` (+1 right,
 // −1 left), sweeping out and down the way that end will go.
+// Rival cranes (dev-only battle trial, see bots.js): where each is about to drop, as a red column
+// down the window to where the member will land, with the member hanging dashed at the top and
+// a bar that runs out as the drop comes. And a stunned worker sees stars.
+const RIVAL = "#e5484d";
+function drawRivals(ctx, eng, faceId, X, Y, view, scale, time) {
+  const f = FACES[faceId];
+  for (const r of eng.botTargets()) {
+    const u = faceU(f, [r.x, 0, r.z]);
+    const quarter = Math.round(r.yaw / (Math.PI / 2));
+    const along = (f.axis === "x") === !(quarter % 2) ? r.type.w : r.type.d;
+    const x0 = X(u - along / 2);
+    const x1 = X(u + along / 2);
+    const top = Y(r.y + r.type.h / 2);
+    const bottom = Y(r.y - r.type.h / 2);
+    const land = Y(r.landing - r.type.h / 2);
+    const pulse = 0.5 + 0.5 * Math.sin(time * (8 + 10 * r.progress));
+    ctx.save();
+    ctx.globalAlpha = 0.1 + 0.12 * pulse;
+    ctx.fillStyle = RIVAL;
+    ctx.fillRect(x0, bottom, x1 - x0, land - bottom);
+    ctx.globalAlpha = 0.9;
+    ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = RIVAL;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x0, top, x1 - x0, bottom - top);
+    ctx.setLineDash([]);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x0, land);
+    ctx.lineTo(x1, land);
+    ctx.stroke();
+    // the time left before it lets go
+    ctx.fillRect(x0, top - 6, (x1 - x0) * (1 - r.progress), 3);
+    ctx.restore();
+  }
+  if (eng.stun > 0) {
+    const c = eng.character;
+    const cx = X(c.x);
+    const cy = Y(c.y + c.hh) - 6;
+    const rx = Math.max(8, c.hw * scale * 1.4);
+    ctx.save();
+    ctx.fillStyle = "#ffd84a";
+    for (let i = 0; i < 3; i++) {
+      const a = time * 6 + (i * Math.PI * 2) / 3;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(a) * rx, cy + Math.sin(a) * rx * 0.35, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
 function drawTipArc(ctx, poly, X, Y, dir, scale) {
   const us = poly.map((p) => p[0]);
   const top = Math.max(...poly.map((p) => p[1]));
@@ -390,6 +442,8 @@ export default function ElevationView({ engineRef, snapRef }) {
         if (tip && tip.axis === face.axis) drawTipArc(ctx, act.poly, X, Y, face.sign * tip.sign, scale);
       }
     }
+
+    if (eng && shown.squash === 1) drawRivals(ctx, eng, shown.id, X, Y, view, scale, t);
 
     // the lava rolls over whatever it has closed over, and throws embers up the window
     drawLava(ctx, X, Y, view, lv, t);

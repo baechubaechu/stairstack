@@ -7,7 +7,8 @@
 //   character, state, views    the climber, the run's state, and the derived projections
 import { BLOCKED_SECONDS, CHAR_STEP, COMPASS, FACES, LAVA_START, MEMBER_BY_ID, PHYS_STEP } from "./constants";
 import { queueIds, resetOrder } from "./order";
-import { aimOverHead, charStep, createCharacter, headStrike, respawn } from "./climber";
+import { aimOverHead, charStep, createCharacter, headStrike, knock, respawn } from "./climber";
+import { botTargets, botsOn, resetBots, stepBots } from "./bots";
 import { forecastTip, settle } from "./tipping";
 import { applyLoads, effect, removeMember } from "./loads";
 import { descend, release, spawnActive } from "./drop";
@@ -73,6 +74,9 @@ export function createEngine(RAPIER, input) {
   };
   const { state, character } = g;
   resetOrder(state);
+  // how many rival cranes a run has (dev only, see bots.js); kept across restarts
+  let botCount = 0;
+  resetBots(state, botCount);
 
   function seedStarter() {
     // on the grid like everything dropped later; the plank leans from the floor onto the block
@@ -121,6 +125,7 @@ export function createEngine(RAPIER, input) {
     state.physAcc = 0;
     state.face = "front"; // the first storey's gap is hidden from the face a run opens on
     resetRun(state);
+    resetBots(state, botCount);
     seedStarter();
     resetCharacter();
     state.mode = "play";
@@ -196,6 +201,12 @@ export function createEngine(RAPIER, input) {
         state.caught += 1;
         struck = null;
       }
+      // Battle rules (on while rival cranes are): a blow on the head stuns and knocks the worker
+      // aside instead of ending the run — only the lava kills.
+      if (struck && botsOn(state)) {
+        knock(g, struck);
+        struck = null;
+      }
       if (struck) break;
     }
     if (state.physAcc > PHYS_STEP) state.physAcc = 0;
@@ -232,6 +243,7 @@ export function createEngine(RAPIER, input) {
     if (character.grounded && !state.lavaHeld) reachHeight(state, character.y - character.hh);
 
     descend(g, dt);
+    stepBots(g, dt);
 
     // the trail the game-over screen draws: a point every TRAIL_EVERY s, the last few seconds
     const last = state.trail[state.trail.length - 1];
@@ -342,6 +354,17 @@ export function createEngine(RAPIER, input) {
     // them is caught and taken away instead of ending the run (see step).
     shieldHead(on) {
       state.headShield = Boolean(on);
+    },
+    // Rival cranes (dev only, see bots.js): `n` of them from now on, and the battle rules with them.
+    setBots(n) {
+      botCount = Math.max(0, Math.floor(n) || 0);
+      resetBots(state, botCount);
+    },
+    // Where the rivals are about to drop, for the views.
+    botTargets: () => botTargets(g),
+    // How long the worker stays stunned (seconds; 0 when they have control).
+    get stun() {
+      return character.stun ?? 0;
     },
     holdAutoDrop(on) {
       state.autoDropHeld = Boolean(on);

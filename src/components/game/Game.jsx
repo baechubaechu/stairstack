@@ -116,7 +116,13 @@ export default function Game() {
         engine = createEngine(RAPIER, inputRef.current);
         engineRef.current = engine;
         // dev only: a console handle for poking the run (e.g. __engine.step(0.05) to fast-forward)
-        if (import.meta.env.DEV) window.__engine = engine;
+        if (import.meta.env.DEV) {
+          window.__engine = engine;
+          // dev only: `?bots=2` brings rival cranes and the battle rules (see bots.js); so does
+          // __engine.setBots(2) from the console
+          const bots = Number(new URLSearchParams(window.location.search).get("bots"));
+          if (bots > 0) engine.setBots(bots);
+        }
         setEngineState("ready");
         push();
       } catch (err) {
