@@ -1,4 +1,4 @@
-// Rival cranes: a dev-only trial of the battle idea (docs/roblox-battle-ko.md). Each rival picks a
+// Rival cranes: a dev-only trial of the battle idea (stairstack-roblox: docs/design-ko.md). Each rival picks a
 // spot near the worker, shows it for a moment, then lets a member go from the top of the window —
 // a step for the worker if it lands well, a blow on the head if they stand under it. They are off
 // unless turned on (`setBots`), so an ordinary run, and the engine snapshot, never meet them.

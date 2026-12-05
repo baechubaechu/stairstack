@@ -268,7 +268,7 @@ export const FLOOR = { id: "floor", label: "Floor", h: 0.3, color: 0xcfc8bc, hex
 export const FLOOR_FIRST = 6.5;
 export const FLOOR_STOREY = 6;
 export const FLOOR_GAP = 2;
-// Rival cranes (bots.js), a dev-only trial of the battle idea in docs/roblox-battle-ko.md: each
+// Rival cranes (bots.js), a dev-only trial of the battle idea in stairstack-roblox (docs/design-ko.md): each
 // one picks a spot near the worker every BOT_EVERY seconds (a range, drawn per drop), shows where
 // for BOT_WARN seconds, then lets a member go from the top of the window. They draw from
 // BOT_MEMBERS, never from the player's queue, so the player's order is untouched.
