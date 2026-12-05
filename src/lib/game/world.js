@@ -150,7 +150,7 @@ export function footprint(type, quarter) {
 // Snap one plan coordinate to the grid. A side an odd number of cells long is centred on a
 // cell, an even one on a grid line, so either way its edges fall on grid lines — and it is held
 // back from the curb so the whole side stays on the plate.
-function snapAxis(v, size) {
+export function snapAxis(v, size) {
   const off = Math.round(size / CELL) % 2 ? CELL / 2 : 0;
   const s = Math.round((v - off) / CELL) * CELL + off;
   const lim = GROUND_HALF - size / 2;

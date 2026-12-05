@@ -268,3 +268,19 @@ export const FLOOR = { id: "floor", label: "Floor", h: 0.3, color: 0xcfc8bc, hex
 export const FLOOR_FIRST = 6.5;
 export const FLOOR_STOREY = 6;
 export const FLOOR_GAP = 2;
+// Rival cranes (bots.js), a dev-only trial of the battle idea in stairstack-roblox (docs/design-ko.md): each
+// one picks a spot near the worker every BOT_EVERY seconds (a range, drawn per drop), shows where
+// for BOT_WARN seconds, then lets a member go from the top of the window. They draw from
+// BOT_MEMBERS, never from the player's queue, so the player's order is untouched.
+export const BOT_EVERY = [3, 6];
+export const BOT_WARN = 1.6;
+// How far either side of the worker, along the face being read, a rival aims (metres).
+export const BOT_REACH = 2.5;
+export const BOT_MEMBERS = ["plywood", "board", "cement", "bricks", "pipes"];
+export const BOT_SEED = 0xb07c4a;
+// Battle rules (on while rival cranes are): a member coming down on the worker's head no longer
+// ends the run — it stuns them for STUN_SECONDS (no control) and knocks them KNOCK_V sideways,
+// away from the member, with a little hop. Only the lava kills.
+export const STUN_SECONDS = 1.2;
+export const KNOCK_V = 7;
+export const KNOCK_HOP = 3.5;
